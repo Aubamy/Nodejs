@@ -65,11 +65,46 @@ app.get('/signup', (req, res) =>{
     });
 });
 
+app.get('/dashboard', (reg, res) =>{
+    res.render('dashboard',{
+        layout:''
+    })
+})
+
 app.get('/login', (req, res) =>{
     res.render('login',{
         layout:''
     });
 });
+
+
+app.post('/login_process', async(req, res) =>{
+
+       try{
+        const{
+            username,
+            password
+        } = req.body;
+
+        const userexist = await tbl_users.findOne({
+                where: { username: username }
+            });
+
+if (userexist &&(await bcrypt.compare(password,userexist.password))) {
+    return res.render("dashboard");
+}else{
+    console.log('cant login in')
+}
+
+}catch(err){
+    console.log(err);
+}
+
+
+});
+
+
+
 app.post('/signup_process', async(req, res) =>{
     try{
         const  user ={
@@ -82,6 +117,18 @@ app.post('/signup_process', async(req, res) =>{
             username,
             password
         } = req.body;
+const hashpass = await bcrypt.hash(req.body.password, 10);
+
+        const userexist = await tbl_users.findOne({
+                where: { email: email }
+            });
+
+if (userexist) {
+    return res.render("signup", {
+        error: "This user already exists"
+    });
+}
+
         if(
             firstname == "" ||
             othername == "" ||
@@ -93,7 +140,7 @@ app.post('/signup_process', async(req, res) =>{
             password == "" 
 
         ) {
-            res.render("signup_process", {error:
+            res.render("signup", {error:
                 "please fill all entries"
             });
         }else {
@@ -105,7 +152,7 @@ app.post('/signup_process', async(req, res) =>{
             address:address,
             gender:gender,
             username:username,
-            password:password
+            password:hashpass
             });
 
             createuser.save();
